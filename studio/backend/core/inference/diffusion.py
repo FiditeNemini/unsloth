@@ -8178,7 +8178,11 @@ class DiffusionBackend:
                 f"directly. Pick {shown} and set {' and '.join(knobs) or 'a precision'} instead."
             )
         # Imported here: the router imports this module's siblings.
-        from .diffusion_engine_router import family_buildable_here
+        from .diffusion_engine_router import (
+            NativePackageMissing,
+            family_buildable_here,
+            native_package_refusal,
+        )
 
         if kind == "single_file" and not getattr(fam, "single_file_loadable", True):
             raise ValueError(
@@ -8195,6 +8199,9 @@ class DiffusionBackend:
                 and not family_buildable_here(fam, model_kind = kind, gguf_filename = gguf_filename)
             )
         ):
+            missing = native_package_refusal(fam, model_kind = kind)
+            if missing is not None:
+                raise NativePackageMissing(missing)
             first_build = _NATIVE_ONLY_FIRST_BUILD.get(fam.name, "a current upstream build")
             raise ValueError(
                 f"'{fam.name}' runs a {'GGUF' if kind == 'gguf' else 'single-file'} transformer only on the native "
